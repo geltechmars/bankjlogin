@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jatalis Bank - Acesso Seguro</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .password-meter { margin-top: 8px; display: none; }
+        .meter-bar { height: 6px; background-color: #e0e0e0; border-radius: 3px; overflow: hidden; }
+        .meter-fill { height: 100%; width: 0%; transition: all 0.3s ease; }
+        .meter-text { font-size: 12px; font-weight: 600; margin-top: 4px; text-align: right; }
+        .very-weak { width: 25%; background-color: #dc3545; }
+        .weak { width: 50%; background-color: #ffc107; }
+        .strong { width: 75%; background-color: #0d6efd; }
+        .very-strong { width: 100%; background-color: #198754; }
+        
+        /* Estilos das mensagens de feedback */
+        .message { margin-top: 15px; padding: 10px; border-radius: 4px; font-size: 14px; text-align: center; font-weight: 600; }
+        .hidden { display: none; }
+        .success { background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+        .error { background-color: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Jatalis <span>Bank</span></h1>
+            <p>Acesse sua conta com segurança</p>
+        </div>
+        
+        <form id="loginForm" autocomplete="off">
+            <div class="input-group">
+                <label for="email">E-mail ou CPF</label>
+                <input type="text" id="email" name="email" placeholder="Digite seu e-mail ou CPF" required autocomplete="username">
+            </div>
+            
+            <div class="input-group">
+                <label for="password">Senha</label>
+                <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres e 1 maiúscula" required autocomplete="current-password">
+                
+                <div id="passwordMeter" class="password-meter">
+                    <div class="meter-bar"><div id="meterFill" class="meter-fill"></div></div>
+                    <div id="meterText" class="meter-text"></div>
+                </div>
+            </div>
+
+            <div class="options">
+                <label><input type="checkbox"> Lembrar-me</label>
+                <a href="#">Esqueci minha senha</a>
+            </div>
+
+            <button type="submit" class="btn-login" id="btnSubmit">Entrar com Segurança</button>
+        </form>
+
+        <div id="message" class="message hidden"></div>
+        
+        <div class="login-footer">
+            <p>Ainda não é cliente? <a href="#">Abra sua conta</a></p>
+        </div>
+    </div>
+
+    <script>
+        const passwordInput = document.getElementById('password');
+        const passwordMeter = document.getElementById('passwordMeter');
+        const meterFill = document.getElementById('meterFill');
+        const meterText = document.getElementById('meterText');
+
+        // Analisador visual de força da senha
+        passwordInput.addEventListener('input', () => {
+            const val = passwordInput.value;
+            if (val.length === 0) {
+                passwordMeter.style.display = 'none';
+                return;
+            }
+            
+            passwordMeter.style.display = 'block';
+            let score = 0;
+
+            if (val.length >= 8) score++;
+            if (/[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+
+            meterFill.className = 'meter-fill';
+            if (score <= 1) {
+                meterFill.classList.add('very-weak'); meterText.textContent = 'Muito Fraca'; meterText.style.color = '#dc3545';
+            } else if (score === 2) {
+                meterFill.classList.add('weak'); meterText.textContent = 'Fraca'; meterText.style.color = '#ffc107';
+            } else if (score === 3) {
+                meterFill.classList.add('strong'); meterText.textContent = 'Forte'; meterText.style.color = '#0d6efd';
+            } else if (score >= 4) {
+                meterFill.classList.add('very-strong'); meterText.textContent = 'Muito Forte'; meterText.style.color = '#198754';
+            }
+        });
+
+        // Envio do formulário integrado para a nuvem
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = passwordInput.value;
+            const messageDiv = document.getElementById('message');
+
+            // Validação local preventiva
+            if (password.length < 8 || !/[A-Z]/.test(password)) {
+                messageDiv.classList.remove('hidden', 'success');
+                messageDiv.classList.add('error');
+                messageDiv.textContent = 'A senha precisa ter pelo menos 8 caracteres e uma letra maiúscula.';
+                return;
+            }
+            
+            // Endpoint apontando para a sua API no Render
+            const API_ENDPOINT = 'https://loginbank-2.onrender.com/login';
+
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                messageDiv.classList.remove('hidden', 'success', 'error');
+                if (response.ok && data.success) {
+                    messageDiv.textContent = 'Login aprovado! Redirecionando...';
+                    messageDiv.classList.add('success');
+                } else {
+                    messageDiv.textContent = data.message || 'Credenciais inválidas.';
+                    messageDiv.classList.add('error');
+                }
+            } catch (error) {
+                messageDiv.classList.remove('hidden', 'success');
+                messageDiv.classList.add('error');
+                messageDiv.textContent = 'Erro ao conectar com o servidor seguro.';
+            }
+        });
+    </script>
+</body>
+</html>
